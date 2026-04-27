@@ -1,0 +1,50 @@
+.classic-body {
+    background: #f2f4f7;
+    color: #1b2430;
+}
+
+.hero {
+    background: linear-gradient(120deg, #1f2a44, #334e68);
+    border: 1px solid #2f405d;
+}
+
+.stat-card {
+    background: #ffffff;
+    border-radius: 10px;
+    border: 1px solid #dbe3ec;
+    padding: 1rem;
+    height: 100%;
+    box-shadow: 0 8px 18px rgba(18, 38, 63, 0.06);
+}
+
+.stat-card span {
+    color: #667085;
+    font-size: 0.86rem;
+}
+
+.stat-card h3 {
+    margin: 0.5rem 0 0;
+    font-weight: 700;
+}
+
+.card {
+    border: 1px solid #dbe3ec;
+    box-shadow: 0 8px 18px rgba(18, 38, 63, 0.06);
+}
+
+.btn-primary {
+    background-color: #1f3a5f;
+    border-color: #1f3a5f;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: #172d4a;
+    border-color: #172d4a;
+}
+
+.table thead th {
+    background: #f8fafc;
+    color: #344054;
+    font-weight: 600;
+}

@@ -1,0 +1,12 @@
+.invite-card {
+    background: #ffffff;
+    border-top: 6px solid var(--invite-accent, #1f3a5f);
+    font-family: var(--invite-font, Georgia, serif);
+}
+
+.invite-meta-box {
+    border: 1px solid #dbe3ec;
+    border-radius: 0.5rem;
+    padding: 0.8rem;
+    background: #fbfdff;
+}

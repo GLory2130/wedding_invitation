@@ -1,0 +1,42 @@
+.classic-navbar {
+    background: #111827;
+    border-bottom: 1px solid #2a3441;
+}
+
+.classic-navbar .navbar-brand {
+    letter-spacing: 0.08em;
+    font-size: 0.92rem;
+}
+
+.classic-navbar .nav-link {
+    color: #d1d9e6;
+    font-weight: 500;
+}
+
+.classic-navbar .nav-link:hover,
+.classic-navbar .nav-link:focus {
+    color: #ffffff;
+}
+
+.subnav-wrap {
+    background: #f8fafc;
+}
+
+.subnav-link {
+    text-decoration: none;
+    color: #475467;
+    padding: 0.38rem 0.75rem;
+    border-radius: 0.4rem;
+    font-size: 0.92rem;
+    font-weight: 500;
+}
+
+.subnav-link:hover {
+    background: #e4ebf3;
+    color: #1d2939;
+}
+
+.subnav-link.active {
+    background: #1f3a5f;
+    color: #ffffff;
+}
