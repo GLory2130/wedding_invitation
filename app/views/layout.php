@@ -17,7 +17,7 @@ $user = current_user();
     <link href="<?= e(app_url('assets/css/navigation.css')) ?>" rel="stylesheet">
     <link href="<?= e(app_url('assets/css/invitation.css')) ?>" rel="stylesheet">
 </head>
-<body class="classic-body">
+<body class="classic-body<?= (!$user && $route === 'home') ? ' landing-home' : '' ?>">
 <nav class="navbar navbar-expand-lg navbar-dark classic-navbar sticky-top">
     <div class="container">
         <a class="navbar-brand fw-bold text-uppercase" href="<?= e(app_url('?r=home')) ?>">Classic Invite</a>
@@ -77,10 +77,14 @@ $user = current_user();
     <?php require __DIR__ . '/' . $view . '.php'; ?>
 </main>
 
-<footer class="py-4 border-top bg-white">
-    <div class="container d-flex flex-wrap justify-content-between">
-        <span class="text-muted small">Professional Wedding Invitation Management</span>
-        <span class="text-muted small">Built with Plain PHP 8 + MySQL</span>
+<footer class="py-4 border-top bg-white<?= (!$user && $route === 'home') ? ' landing-footer' : '' ?>">
+    <div class="container d-flex flex-column align-items-center text-center gap-1">
+        <?php if (!$user && $route === 'home'): ?>
+            <span class="text-muted small">Elegant Invite: Smart planning, easy guest communication, and reliable RSVP tracking.</span>
+            <span class="text-muted small">Contact: +1 (555) 010-2026 <br/> support@elegantinvite.com <br/> 45 Garden Avenue, Nairobi</span>
+        <?php else: ?>
+            <span class="text-muted small">Professional Wedding Invitation Management</span>
+        <?php endif; ?>
     </div>
 </footer>
 

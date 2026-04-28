@@ -3,37 +3,25 @@ use function App\Core\app_url;
 use function App\Core\e;
 ?>
 
-<section class="hero p-5 mb-4 rounded-4 text-white">
+<section class="hero p-5 mb-4 rounded-4 text-white landing-surface">
     <div class="col-lg-8">
-        <h1 class="display-5 fw-bold">Professional wedding invitation management</h1>
-        <p class="lead mb-4">Plan your event workflow with clear tools for guest records, invitation delivery, and RSVP tracking.</p>
+        <h1 class="display-5 fw-bold">All-in-one wedding invitation management</h1>
+        <p class="lead mb-4">Elegant Invite helps couples plan details, organize guests, send invitations, and track RSVPs from one clear dashboard.</p>
         <a href="<?= e(app_url('?r=register')) ?>" class="btn btn-light btn-lg">Start Free</a>
     </div>
 </section>
 
-<section class="row g-4">
-    <div class="col-md-4">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="card-title">Wedding Setup</h5>
-                <p class="card-text">Capture complete event details including venue, maps link, dress code and story.</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="card-title">Guest Management</h5>
-                <p class="card-text">Organize guests by category and prepare personalized invitation links for each guest.</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="card-title">RSVP Analytics</h5>
-                <p class="card-text">Track accepted, declined and pending invitations in real time with clear metrics.</p>
-            </div>
-        </div>
-    </div>
+<section class="landing-info-panel landing-surface">
+    <article class="info-item">
+        <h5>About the system</h5>
+        <p class="mb-0">Create your wedding profile, add venue and schedule details, and send personalized invitation links to each guest from one place.</p>
+    </article>
+    <article class="info-item">
+        <h5>Why choose us</h5>
+        <p class="mb-0">Save planning time with organized guest lists, easier follow-up, and real-time RSVP visibility for better event decisions.</p>
+    </article>
+    <article class="info-item">
+        <h5>Environment requirements</h5>
+        <p class="mb-0">Use any modern browser with internet access on phone or desktop, and manage invitations securely from your account dashboard.</p>
+    </article>
 </section>
