@@ -5,9 +5,21 @@ use function App\Core\e;
 $themeColor = $invite['theme_color'] ?: '#d63384';
 $fontFamily = $invite['font_family'] ?: 'serif';
 $fontChoice = $fontFamily === 'sans-serif' ? 'Arial, Helvetica, sans-serif' : 'Georgia, serif';
+$cardTemplate = $invite['card_template'] ?? 'classic';
+
+$templateBackground = '#ffffff';
+$templateBorder = '6px solid ' . $themeColor;
+if ($cardTemplate === 'floral') {
+    $templateBackground = 'linear-gradient(145deg, #fff8fc 0%, #fff 45%, #fff1f7 100%)';
+    $templateBorder = '8px double ' . $themeColor;
+} elseif ($cardTemplate === 'modern') {
+    $templateBackground = 'linear-gradient(145deg, #f8fbff 0%, #fff 100%)';
+    $templateBorder = '2px solid ' . $themeColor;
+}
 ?>
-<div class="invite-card p-4 p-md-5 rounded-4 shadow" style="--invite-accent: <?= e($themeColor) ?>; --invite-font: <?= e($fontChoice) ?>;">
+<div class="invite-card p-4 p-md-5 rounded-4 shadow" style="--invite-accent: <?= e($themeColor) ?>; --invite-font: <?= e($fontChoice) ?>; background: <?= e($templateBackground) ?>; border: <?= e($templateBorder) ?>;">
     <p class="text-uppercase text-muted small mb-1">Dear <?= e($invite['full_name']) ?>,</p>
+    <p class="small mb-2"><span class="badge text-bg-light border">Template: <?= e(ucfirst($cardTemplate)) ?></span></p>
     <h1 class="mb-2"><?= e($invite['title']) ?></h1>
     <p class="lead mb-4">You are warmly invited to celebrate the wedding of <strong><?= e($invite['bride_name']) ?></strong> and <strong><?= e($invite['groom_name']) ?></strong>.</p>
     <div class="row g-3 mb-3">

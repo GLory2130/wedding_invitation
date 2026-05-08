@@ -29,6 +29,7 @@
 
 .landing-info-panel {
     display: flex;
+    flex-direction: column;
     align-items: stretch;
     width: 100%;
     gap: 0;
@@ -40,29 +41,24 @@
 }
 
 .landing-info-panel .info-item {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     text-align: center;
-    padding: 2rem 2.25rem;
 }
 
 .landing-info-panel .info-item + .info-item {
-    border-left: 1px solid rgba(22, 36, 59, 0.12);
+    border-top: 1px solid rgba(22, 36, 59, 0.12);
 }
 
 .landing-info-panel .info-item h5 {
-    font-size: 1.35rem;
-    font-weight: 700;
     color: #16243b;
-    margin-bottom: 0.85rem;
 }
 
 .landing-info-panel .info-item p {
-    font-size: 1rem;
-    line-height: 1.75;
+    line-height: 1.7;
     color: #2b3f5c;
 }
 
-.landing-home main.container {
+.landing-home main {
     min-height: calc(100vh - 220px);
     max-width: 100%;
     padding-left: 0;
@@ -76,18 +72,7 @@
 }
 
 .landing-home .landing-info-panel {
-    border-radius: 0;
-}
-
-@media (max-width: 991px) {
-    .landing-info-panel {
-        flex-direction: column;
-    }
-
-    .landing-info-panel .info-item + .info-item {
-        border-left: 0;
-        border-top: 1px solid rgba(22, 36, 59, 0.12);
-    }
+    border-radius: 14px;
 }
 
 .landing-footer {

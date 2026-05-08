@@ -48,7 +48,7 @@ use function App\Core\e;
                     <td><?= e($invite['full_name']) ?></td>
                     <td><?= e(strtoupper($invite['channel'])) ?></td>
                     <td><span class="badge text-bg-info"><?= e($invite['status']) ?></span></td>
-                    <td><a href="<?= e(app_url('?r=invite&t=' . urlencode($invite['token']))) ?>" target="_blank">Open Invitation</a></td>
+                    <td><a href="<?= e(app_url('?r=invite.pdf&t=' . urlencode($invite['token']))) ?>" target="_blank">Open PDF Invitation</a></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

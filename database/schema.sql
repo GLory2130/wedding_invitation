@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS weddings (
     contact_info VARCHAR(255) DEFAULT NULL,
     theme_color VARCHAR(20) DEFAULT '#d63384',
     font_family VARCHAR(40) DEFAULT 'serif',
+    card_template VARCHAR(40) DEFAULT 'classic',
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE

@@ -8,11 +8,20 @@ use function App\Core\config;
 use function App\Core\current_user;
 use function App\Core\e;
 use function App\Core\flash;
+use function App\Core\generate_invitation_pdf;
+use function App\Core\invitation_templates;
 use function App\Core\redirect;
 use function App\Core\require_admin;
 use function App\Core\require_login;
+use function App\Core\resolve_invitation_template;
+use function App\Core\send_email_invitation;
+use function App\Core\send_sms_invitation;
 
 session_start();
+
+if (file_exists(__DIR__ . '/../vendor/autoload.php')) {
+    require_once __DIR__ . '/../vendor/autoload.php';
+}
 
 require_once __DIR__ . '/../app/Core/Helpers.php';
 require_once __DIR__ . '/../app/Core/Database.php';
@@ -20,6 +29,12 @@ require_once __DIR__ . '/../app/Core/Database.php';
 $config = config();
 $pdo = Database::connection($config);
 $route = $_GET['r'] ?? 'home';
+
+try {
+    $pdo->exec("ALTER TABLE weddings ADD COLUMN card_template VARCHAR(40) DEFAULT 'classic' AFTER font_family");
+} catch (Throwable $exception) {
+    // Column likely already exists.
+}
 
 function render(string $view, array $data = []): void
 {
@@ -106,12 +121,13 @@ if ($route === 'wedding.save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $fields = [
         'bride_name', 'groom_name', 'title', 'wedding_date', 'wedding_time', 'venue_name',
         'venue_address', 'google_maps_url', 'wedding_story', 'dress_code', 'contact_info',
-        'theme_color', 'font_family'
+        'theme_color', 'font_family', 'card_template'
     ];
     $data = [];
     foreach ($fields as $field) {
         $data[$field] = trim($_POST[$field] ?? '');
     }
+    $data['card_template'] = resolve_invitation_template($data['card_template']);
 
     if ($data['bride_name'] === '' || $data['groom_name'] === '' || $data['title'] === '' || $data['wedding_date'] === '' || $data['wedding_time'] === '') {
         $_SESSION['flash_error'] = 'Bride, groom, title, date and time are required.';
@@ -126,19 +142,19 @@ if ($route === 'wedding.save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $weddingId = 0;
 
         if ($row) {
-            $update = $pdo->prepare('UPDATE weddings SET bride_name=?, groom_name=?, title=?, wedding_date=?, wedding_time=?, venue_name=?, venue_address=?, google_maps_url=?, wedding_story=?, dress_code=?, contact_info=?, theme_color=?, font_family=?, updated_at=NOW() WHERE user_id=?');
+            $update = $pdo->prepare('UPDATE weddings SET bride_name=?, groom_name=?, title=?, wedding_date=?, wedding_time=?, venue_name=?, venue_address=?, google_maps_url=?, wedding_story=?, dress_code=?, contact_info=?, theme_color=?, font_family=?, card_template=?, updated_at=NOW() WHERE user_id=?');
             $update->execute([
                 $data['bride_name'], $data['groom_name'], $data['title'], $data['wedding_date'], $data['wedding_time'],
                 $data['venue_name'], $data['venue_address'], $data['google_maps_url'], $data['wedding_story'],
-                $data['dress_code'], $data['contact_info'], $data['theme_color'], $data['font_family'], $userId
+                $data['dress_code'], $data['contact_info'], $data['theme_color'], $data['font_family'], $data['card_template'], $userId
             ]);
             $weddingId = (int) $row['id'];
         } else {
-            $insert = $pdo->prepare('INSERT INTO weddings (user_id, public_slug, bride_name, groom_name, title, wedding_date, wedding_time, venue_name, venue_address, google_maps_url, wedding_story, dress_code, contact_info, theme_color, font_family, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())');
+            $insert = $pdo->prepare('INSERT INTO weddings (user_id, public_slug, bride_name, groom_name, title, wedding_date, wedding_time, venue_name, venue_address, google_maps_url, wedding_story, dress_code, contact_info, theme_color, font_family, card_template, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())');
             $insert->execute([
                 $userId, $slug, $data['bride_name'], $data['groom_name'], $data['title'], $data['wedding_date'],
                 $data['wedding_time'], $data['venue_name'], $data['venue_address'], $data['google_maps_url'],
-                $data['wedding_story'], $data['dress_code'], $data['contact_info'], $data['theme_color'], $data['font_family']
+                $data['wedding_story'], $data['dress_code'], $data['contact_info'], $data['theme_color'], $data['font_family'], $data['card_template']
             ]);
             $weddingId = (int) $pdo->lastInsertId();
         }
@@ -208,21 +224,77 @@ if ($route === 'invite.send' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     validate_csrf();
     $guestId = (int) ($_POST['guest_id'] ?? 0);
     $weddingId = (int) ($_POST['wedding_id'] ?? 0);
-    $token = bin2hex(random_bytes(12));
     $channel = $_POST['channel'] ?? 'email';
+    $recipient = trim($_POST['recipient'] ?? '');
+
+    if (!in_array($channel, ['email', 'sms'], true)) {
+        $_SESSION['flash_error'] = 'Invalid delivery channel selected.';
+        redirect('invitations');
+    }
+
+    if ($channel === 'email' && !filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+        $_SESSION['flash_error'] = 'Please provide a valid recipient email address.';
+        redirect('invitations');
+    }
+
+    if ($channel === 'sms' && !preg_match('/^\+?[0-9]{8,15}$/', $recipient)) {
+        $_SESSION['flash_error'] = 'Please provide a valid recipient phone number in international format.';
+        redirect('invitations');
+    }
+
+    $guestStmt = $pdo->prepare('SELECT id, full_name FROM guests WHERE id = ? AND wedding_id = ? LIMIT 1');
+    $guestStmt->execute([$guestId, $weddingId]);
+    $guest = $guestStmt->fetch();
+    if (!$guest) {
+        $_SESSION['flash_error'] = 'Selected guest not found for this wedding.';
+        redirect('invitations');
+    }
+
+    $weddingStmt = $pdo->prepare('SELECT id, title FROM weddings WHERE id = ? LIMIT 1');
+    $weddingStmt->execute([$weddingId]);
+    $wedding = $weddingStmt->fetch();
+    if (!$wedding) {
+        $_SESSION['flash_error'] = 'Wedding record not found.';
+        redirect('invitations');
+    }
+
+    $token = bin2hex(random_bytes(12));
+    $invitationPdfLink = app_url('?r=invite.pdf&t=' . urlencode($token));
+    $invitationRsvpLink = app_url('?r=invite&t=' . urlencode($token));
 
     $insert = $pdo->prepare('INSERT INTO invitations (wedding_id, guest_id, token, channel, status, sent_at, created_at) VALUES (?, ?, ?, ?, "sent", NOW(), NOW())');
     $insert->execute([$weddingId, $guestId, $token, $channel]);
+    $invitationId = (int) $pdo->lastInsertId();
 
+    $sendResult = ['ok' => false, 'message' => 'Unknown delivery error.'];
     if ($channel === 'email') {
-        $pdo->prepare('INSERT INTO email_logs (invitation_id, recipient, status, provider, created_at) VALUES (?, ?, "queued", "smtp", NOW())')
-            ->execute([(int) $pdo->lastInsertId(), trim($_POST['recipient'] ?? '')]);
+        $sendResult = send_email_invitation(
+            $recipient,
+            (string) $guest['full_name'],
+            (string) $wedding['title'],
+            $invitationPdfLink,
+            $invitationRsvpLink
+        );
+        $pdo->prepare('INSERT INTO email_logs (invitation_id, recipient, status, provider, created_at) VALUES (?, ?, ?, "smtp", NOW())')
+            ->execute([$invitationId, $recipient, $sendResult['ok'] ? 'sent' : 'failed']);
     } else {
-        $pdo->prepare('INSERT INTO sms_logs (invitation_id, recipient, status, provider, created_at) VALUES (?, ?, "queued", "twilio", NOW())')
-            ->execute([(int) $pdo->lastInsertId(), trim($_POST['recipient'] ?? '')]);
+        $sendResult = send_sms_invitation(
+            $recipient,
+            (string) $guest['full_name'],
+            (string) $wedding['title'],
+            $invitationPdfLink,
+            $invitationRsvpLink
+        );
+        $pdo->prepare('INSERT INTO sms_logs (invitation_id, recipient, status, provider, created_at) VALUES (?, ?, ?, "twilio", NOW())')
+            ->execute([$invitationId, $recipient, $sendResult['ok'] ? 'sent' : 'failed']);
     }
 
-    $_SESSION['flash_success'] = 'Invitation queued successfully.';
+    if ($sendResult['ok']) {
+        $_SESSION['flash_success'] = ucfirst($channel) . ' invitation sent successfully.';
+    } else {
+        $_SESSION['flash_error'] = ucfirst($channel) . ' delivery failed: ' . $sendResult['message'];
+    }
+
     redirect('invitations');
 }
 
@@ -306,6 +378,7 @@ switch ($route) {
         $stmt = $pdo->prepare('SELECT * FROM weddings WHERE user_id = ? LIMIT 1');
         $stmt->execute([(int) $user['id']]);
         $data['wedding'] = $stmt->fetch();
+        $data['templates'] = invitation_templates();
         break;
     case 'guests':
         require_login();
@@ -345,7 +418,7 @@ switch ($route) {
         break;
     case 'invite':
         $token = trim($_GET['t'] ?? '');
-        $invite = $pdo->prepare('SELECT i.*, g.full_name, w.title, w.bride_name, w.groom_name, w.wedding_date, w.wedding_time, w.venue_name, w.venue_address, w.google_maps_url, w.wedding_story, w.theme_color, w.font_family
+        $invite = $pdo->prepare('SELECT i.*, g.full_name, w.title, w.bride_name, w.groom_name, w.wedding_date, w.wedding_time, w.venue_name, w.venue_address, w.google_maps_url, w.wedding_story, w.theme_color, w.font_family, w.card_template
             FROM invitations i
             JOIN guests g ON i.guest_id = g.id
             JOIN weddings w ON i.wedding_id = w.id
@@ -360,6 +433,29 @@ switch ($route) {
         $title = 'Wedding Invitation';
         $view = 'invite_view';
         break;
+    case 'invite.pdf':
+        $token = trim($_GET['t'] ?? '');
+        $invite = $pdo->prepare('SELECT i.*, g.full_name, w.title, w.bride_name, w.groom_name, w.wedding_date, w.wedding_time, w.venue_name, w.venue_address, w.google_maps_url, w.wedding_story, w.theme_color, w.font_family, w.card_template
+            FROM invitations i
+            JOIN guests g ON i.guest_id = g.id
+            JOIN weddings w ON i.wedding_id = w.id
+            WHERE i.token = ?
+            LIMIT 1');
+        $invite->execute([$token]);
+        $inviteData = $invite->fetch();
+        if (!$inviteData) {
+            http_response_code(404);
+            echo 'Invitation not found.';
+            exit;
+        }
+
+        $pdfContent = generate_invitation_pdf($inviteData);
+        $filename = 'invitation-' . preg_replace('/[^a-z0-9\-]+/i', '-', strtolower((string) ($inviteData['title'] ?? 'wedding'))) . '.pdf';
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="' . $filename . '"');
+        header('Content-Length: ' . strlen($pdfContent));
+        echo $pdfContent;
+        exit;
     case 'admin':
         require_admin();
         $title = 'Admin Panel';

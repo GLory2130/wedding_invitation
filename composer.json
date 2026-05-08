@@ -1,0 +1,8 @@
+{
+    "name": "elegant-invite/wedding-invitation",
+    "description": "Plain PHP wedding invitation system",
+    "type": "project",
+    "require": {
+        "phpmailer/phpmailer": "^7.0"
+    }
+}
